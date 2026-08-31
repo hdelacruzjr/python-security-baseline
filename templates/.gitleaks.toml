@@ -1,0 +1,20 @@
+# Extends the default gitleaks ruleset with project allowlists.
+# Allowlist ONLY verified false positives, and say why in a comment.
+[extend]
+useDefault = true
+
+[[rules]]
+  id = "aws-secrets-manager-arn"
+  description = "Secrets Manager ARNs are references, not secrets"
+  regex = '''arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]+'''
+  [rules.allowlist]
+    regexTarget = "match"
+    regexes = ['''.*''']
+
+[allowlist]
+  description = "Paths with no real credentials"
+  paths = [
+    '''(.*?)(test|tests|fixtures)/.*''',   # TODO: confirm no real creds in fixtures
+    '''\.env\.example$''',
+    '''docs/.*\.md$''',
+  ]

@@ -1,0 +1,24 @@
+# Copy to .github/dependabot.yml in the consuming repository.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      # Patch/minor bumps land as one PR to keep review volume sane.
+      minor-and-patch:
+        update-types: [minor, patch]
+    labels: [dependencies, security]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly

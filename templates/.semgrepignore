@@ -1,0 +1,5 @@
+# Paths Semgrep should skip. Keep this short — every entry is coverage you gave up.
+tests/
+migrations/versions/
+node_modules/
+.venv/

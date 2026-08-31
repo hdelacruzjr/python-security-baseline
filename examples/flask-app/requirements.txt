@@ -1,0 +1,2 @@
+# TODO: pin a known-vulnerable release so pip-audit has something to find.
+flask==2.0.1

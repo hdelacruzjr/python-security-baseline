@@ -1,0 +1,124 @@
+name: Security Scan (reusable)
+
+# Reusable workflow. Call it from a consuming repository with:
+#
+#   jobs:
+#     scan:
+#       uses: <owner>/python-security-baseline/.github/workflows/security-scan.yml@v1
+#       with:
+#         python-version: "3.12"
+#
+# STUB: job bodies below are outlined but not fully implemented. Each `run:` block
+# marked TODO needs the real invocation filled in.
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        default: "3.12"
+      requirements-file:
+        type: string
+        default: requirements.txt
+      scan-container:
+        type: boolean
+        default: false
+      dockerfile:
+        type: string
+        default: Dockerfile
+      scan-iac:
+        type: boolean
+        default: false
+      iac-directory:
+        type: string
+        default: "."
+      fail-on-severity:
+        type: string
+        default: HIGH
+      upload-sarif:
+        type: boolean
+        default: true
+    secrets:
+      semgrep-token:
+        required: false
+
+permissions:
+  contents: read
+  security-events: write   # required to upload SARIF to the Security tab
+
+jobs:
+  sast:
+    name: SAST (Semgrep + Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      # TODO: pip install semgrep bandit[sarif]
+      # TODO: semgrep --config=p/python --config=p/flask --config=p/owasp-top-ten \
+      #         --sarif --output semgrep.sarif
+      # TODO: bandit -r . -f sarif -o bandit.sarif --severity-level medium
+      # NOTE: both tools exit non-zero on findings; capture the code and gate in
+      #       the `gate` job instead so all scanners always run.
+
+      - name: Upload SARIF
+        if: inputs.upload-sarif
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: .   # TODO: narrow to the produced files
+
+  dependencies:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+      # TODO: pip install pip-audit
+      # TODO: pip-audit -r ${{ inputs.requirements-file }} -f json -o pip-audit.json
+      # NOTE: for pyproject-based projects use `pip-audit .` against the installed tree.
+
+  secrets:
+    name: Secret detection (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history — a deleted secret is still in the log
+      # TODO: gitleaks detect --source . --report-format sarif --report-path gitleaks.sarif
+      #       honoring templates/.gitleaks.toml if present in the consuming repo
+
+  container:
+    name: Container image (Trivy)
+    if: inputs.scan-container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: docker build -f ${{ inputs.dockerfile }} -t scan-target:ci .
+      # TODO: trivy image --format sarif --output trivy.sarif \
+      #         --severity CRITICAL,HIGH scan-target:ci
+
+  iac:
+    name: Infrastructure as code (Checkov)
+    if: inputs.scan-iac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TODO: checkov -d ${{ inputs.iac-directory }} -o sarif --output-file-path .
+
+  gate:
+    name: Gate
+    needs: [sast, dependencies, secrets, container, iac]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # TODO: download all report artifacts, count findings at or above
+      #       inputs.fail-on-severity, write a job summary table, and exit 1 if
+      #       the threshold is exceeded. fail-on-severity: NONE always exits 0.
+      - name: Evaluate threshold
+        run: |
+          echo "TODO - implement gating on ${{ inputs.fail-on-severity }}"
+          exit 0

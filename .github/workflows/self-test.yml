@@ -1,0 +1,13 @@
+name: Self-test
+# Runs the reusable workflow against examples/flask-app and asserts that each
+# scanner produces at least one finding. If a scanner goes silent, this breaks.
+on: [push, pull_request]
+jobs:
+  prove-scanners-fire:
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      requirements-file: examples/flask-app/requirements.txt
+      scan-container: true
+      dockerfile: examples/flask-app/Dockerfile
+      fail-on-severity: NONE
+  # TODO: add an assertion job that fails when any report has zero findings.
